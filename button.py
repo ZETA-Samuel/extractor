@@ -22,7 +22,7 @@ class Button:
         if self.rect.collidepoint(mouse_pos) and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self.press = True
             self.color = 'green'
-            self.button_pressed += 100000
+            self.button_pressed += 10
             if self.button_pressed >= 1000000:
                 print(f"{self.button_pressed / 1000000}M")
             elif self.button_pressed >= 1000:

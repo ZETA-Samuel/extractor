@@ -27,6 +27,9 @@ normal_font = pygame.font.SysFont('Comic Sans MS',28)
 text = normal_font.render('Extractor',False,(0,0,0))
 text_rect = text.get_rect(center=(width/2,height/2+120))
 
+small_font = pygame.font.SysFont('Comic Sans MS',18)
+
+
 
 frame_index = 0
 
@@ -82,6 +85,9 @@ while running:
 
     # test area
     # print(dt)
+    counter = small_font.render(f'Counter:{button.button_pressed}',False,(0,0,0))
+    counter_rect = counter.get_rect(center=(100,50))
+    screen.blit(counter,counter_rect)
 
     button.draw(screen)
     pygame.display.update()
