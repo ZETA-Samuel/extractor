@@ -2,37 +2,42 @@ import pygame
 
 class Button:
 
-    def __init__(self,x,y,w,h):
+    def __init__(self,x,y,w,h,color,offset=(0,0)):
         self.x = x
         self.y = y
         self.w = w
         self.h = h
-        self.color = 'red'
+        self.color = color
+        self.base_color = color
         self.rect = pygame.Rect(0,0,self.w,self.h)
         self.rect.center = (self.x,self.y)
+
+        self.offset = offset     # where the target surface sits in the window
 
         # testing area
         self.button_pressed = 0
         self.press = False
+        self.held = False
 
     def event_handle(self,event):
 
-        mouse_pos = pygame.mouse.get_pos()
-
-        if self.rect.collidepoint(mouse_pos) and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            self.press = True
-            self.color = 'green'
-            self.button_pressed += 10
-            if self.button_pressed >= 1000000:
-                print(f"{self.button_pressed / 1000000}M")
-            elif self.button_pressed >= 1000:
-                print(f"{self.button_pressed / 1000}K")
-            else:
-                print(f'button pressed:{self.button_pressed}')
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            local_pos = (event.pos[0] - self.offset[0], event.pos[1] - self.offset[1])
+            if self.rect.collidepoint(local_pos):
+                self.press = True
+                self.held = True
+                self.color = 'green'
+                if self.button_pressed >= 1000000:
+                    print(f"{self.button_pressed / 1000000}M")
+                elif self.button_pressed >= 1000:
+                    print(f"{self.button_pressed / 1000}K")
+                else:
+                    print(f'button pressed:{self.button_pressed}')
                 
         
-        else:
-            self.color = 'red'
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            self.held = False
+            self.color = self.base_color
             # self.press = False
         
 

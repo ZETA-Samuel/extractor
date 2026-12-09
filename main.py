@@ -6,14 +6,21 @@ from button import Button
 pygame.init()
 
 width,height = 800,600
-screen = pygame.display.set_mode((width,height))
+game_width,game_height =  1200,600
+game_window = pygame.display.set_mode((game_width,game_height))
 pygame.display.set_caption('EXTRACTOR')
+
+# made the screen a section of the actual game window
+screen = pygame.Surface((width,height)).convert_alpha()
+button_window_width = game_width - width
+button_window = pygame.Surface((button_window_width,game_height)).convert_alpha()
 
 # loading assets....
 squeezer_sheet_image = pygame.image.load('assets/squeezer.png').convert_alpha()
 
 # connecting files....
-button = Button(width/2,500,140,60)
+button = Button(width/2,height/2,130,200,'red')
+button_fast = Button(button_window_width/2,50,60,20,(46,153,106),(width,0))
 
 # fps
 clock = pygame.time.Clock()
@@ -47,29 +54,29 @@ frame = get_image(squeezer_sheet_image,32,48,0)
 
 running = True
 while running:
+    button_window.fill((70,70,70))
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
 
         button.event_handle(event)
+        button_fast.event_handle(event)
 
     dt = clock.tick(20)
 
     # update background
+
     screen.fill('blue')
-
-    # displaying image
-    # screen.blit(squeezer_sheet_image,(0,0))
-
-    # animating when the button is pressed
     
     frame = get_image(squeezer_sheet_image,32,48,frame_index * 32)
 
+    # squueezer loop
     if button.press:
         frame_index += 1
         if frame_index == 13:
             frame_index = 0
             button.press = False
+            button.button_pressed += 10
 
 
     # selecting frame
@@ -89,7 +96,11 @@ while running:
     counter_rect = counter.get_rect(center=(100,50))
     screen.blit(counter,counter_rect)
 
-    button.draw(screen)
+
+    # button.draw(screen)
+    button_fast.draw(button_window)
+    game_window.blit(screen,(0,0))
+    game_window.blit(button_window,(width,0))
     pygame.display.update()
 
 pygame.quit()
