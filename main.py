@@ -17,10 +17,16 @@ button_window = pygame.Surface((button_window_width,game_height)).convert_alpha(
 
 # loading assets....
 squeezer_sheet_image = pygame.image.load('assets/squeezer.png').convert_alpha()
+increase_button = pygame.image.load('assets/increase_button.png').convert_alpha()
+multiply_button = pygame.image.load('assets/multiply_button.png').convert_alpha()
+add_button = pygame.image.load('assets/add_button.png').convert_alpha()
+
 
 # connecting files....
 button = Button(width/2,height/2,130,200,'red')
-button_fast = Button(button_window_width/2,50,60,20,(46,153,106),(width,0))
+button_fast = Button(button_window_width/2,50,360,60,(120, 52, 77),(width,0),multiply_button)
+button_production = Button(button_window_width/2,130,360,60,(46,153,106),(width,0),increase_button)
+button_add = Button(button_window_width/2,210,360,60,(186, 133, 152),(width,0),add_button)
 
 # fps
 clock = pygame.time.Clock()
@@ -61,6 +67,8 @@ while running:
 
         button.event_handle(event)
         button_fast.event_handle(event)
+        button_production.event_handle(event)
+        button_add.event_handle(event)
 
     dt = clock.tick(20)
 
@@ -99,6 +107,8 @@ while running:
 
     # button.draw(screen)
     button_fast.draw(button_window)
+    button_production.draw(button_window)
+    button_add.draw(button_window)
     game_window.blit(screen,(0,0))
     game_window.blit(button_window,(width,0))
     pygame.display.update()

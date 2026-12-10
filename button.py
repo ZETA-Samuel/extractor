@@ -2,7 +2,7 @@ import pygame
 
 class Button:
 
-    def __init__(self,x,y,w,h,color,offset=(0,0)):
+    def __init__(self,x,y,w,h,color,offset=(0,0),image=None):
         self.x = x
         self.y = y
         self.w = w
@@ -11,6 +11,7 @@ class Button:
         self.base_color = color
         self.rect = pygame.Rect(0,0,self.w,self.h)
         self.rect.center = (self.x,self.y)
+        self.image = image
 
         self.offset = offset     # where the target surface sits in the window
 
@@ -43,5 +44,6 @@ class Button:
 
     def draw(self,surface):
         pygame.draw.rect(surface,self.color,self.rect)
+        surface.blit(self.image,self.rect)
 
     
