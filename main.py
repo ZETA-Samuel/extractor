@@ -64,7 +64,7 @@ def get_image(sheet,width,height,frame_no):
     return image
 
 FRAME_COUNT = 13
-frames = [get_image(squeezer_sheet_image, 32,48, i * 32) for i in range(FRAME_COUNT)]
+frames = [get_image(squeezer_sheet_image, 64,64, i * 64) for i in range(FRAME_COUNT)]
 
 frame_index = 0.0
 auto_timer = 0.0
