@@ -1,8 +1,15 @@
 import pygame
 
+def format_number(n):
+    n = int(n)
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.2f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K"
+
 class Button:
 
-    def __init__(self,x,y,w,h,color,offset=(0,0),image=None,id=None,upgrades=None):
+    def __init__(self,x,y,w,h,color,offset=(0,0),image=None,id=None,upgrades=None,stats=None):
         self.x = x
         self.y = y
         self.w = w
@@ -14,12 +21,9 @@ class Button:
         self.image = image
         self.id = id
         self.upgrades = upgrades
-        self.increase = 10
-
+        self.stats = stats
         self.offset = offset     # where the target surface sits in the window
 
-        # testing area
-        self.button_pressed = 0
         self.press = False
         self.held = False
 
@@ -28,43 +32,51 @@ class Button:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             local_pos = (event.pos[0] - self.offset[0], event.pos[1] - self.offset[1])
             if self.rect.collidepoint(local_pos):
-                self.press = True
                 self.held = True
                 self.color = 'green'
-                if self.button_pressed >= 1000000:
-                    print(f"{self.button_pressed / 1000000}M")
-                elif self.button_pressed >= 1000:
-                    print(f"{self.button_pressed / 1000}K")
+                if self.id == 0:
+                    self.press = True
                 else:
-                    print(f'button pressed:{self.button_pressed}')
-                self.buy(self.upgrades,self.id)
-                self.upgrade(self.upgrades,self.id)
-                
-                
-        
+                    self.buy()
+            
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self.held = False
             self.color = self.base_color
-            # self.press = False
-        
 
-    def draw(self,surface):
-        pygame.draw.rect(surface,self.color,self.rect)
-        surface.blit(self.image,self.rect)
+    def can_afford(self):
+        return self.id != 0 and self.stats['money'] >= self.upgrades[self.id]['cost']
 
+    def buy(self):
+        up = self.upgrades[self.id]
 
-    def buy(self,upgrades,id):
-        if id == 0:
+        if self.stats['money'] < up['cost']:
+            print("insufficient funds!!!")
             return
-        upgrades[id]['level'] += 1
-        upgrades[id]['cost'] *= upgrades[id]['scale'] 
-        print(upgrades[id],id)
-        print(self.button_pressed)
+        self.stats['money'] -= up['cost']
+        up['level'] += 1
+        up['cost'] = round(up['cost'] * up['cost_scale'])
+        self.apply(up)
 
-    def upgrade(self,upgrades,id):
-        if id==1:
-            if upgrades[id]['cost'] > self.button_pressed:
-                print("insufficient funds!!!")
-                return
-            self.button_pressed -= upgrades[id]['cost']
-            self.increase *= upgrades[id]['scale']
+    def apply(self,up):
+        if self.id == 1:
+            self.stats['per_squeeze'] = round(self.stats['per_squeeze'] * up['effect'])
+        elif self.id == 2:
+            self.stats['speed'] = min(13,self.stats['speed'] * up['effect'])
+        elif self.id == 3:
+            self.stats['auto_interval'] = max(0.5, up['effect'] / up['level'])
+
+    def draw(self,surface, font=None):
+        pygame.draw.rect(surface,self.color,self.rect)
+        if self.image:
+            surface.blit(self.image,self.rect)
+
+        if font and self.id:
+            up = self.upgrades[self.id]
+            affordable = self.can_afford()
+            if not affordable:
+                shade = pygame.Surface(self.rect.size,pygame.SRCALPHA)
+                shade.fill((0,0,0,120))
+                surface.blit(shade, self.rect)
+            colour = (255,255,255) if affordable else (170,170,170)
+            info = font.render(f"{up['name']} Lv {up['level']}   Cost: {format_number(up['cost'])}", True, colour)
+            surface.blit(info, info.get_rect(midtop=(self.rect.centerx,self.rect.bottom + 4)))
