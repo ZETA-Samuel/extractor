@@ -4,8 +4,30 @@ A clicker game where you extract juice, kinda :D
 This game is the complete build and most of the features have already been implemented. 
 The game is running on web via pygbag module.
 
-**DEMO**: [Play Extractor](https://zeta-samuel.github.io/extractor/)
+**Installation**
 
+You need Python 3 (tested with 3.12) and Git.
+'''
+git clone <https://github.com/ZETA-Samuel/extractor.git> extractor
+cd extractor
+pip install pygame-ce
+python main.py
+'''
+
+**Building for the browser**
+
+The browser version is built with pygbag. Pygbag packs everything inside the game folder, so keep virtual environments (such as .venv) outside it.
+
+From the extractor folder:
+'''
+pip install pygbag
+cd ..
+python -m pygbag extractor
+'''
+Then open http://localhost:8000.
+
+
+Inspiration:
 I was inspired to make this game after I got addicted to a game like this in crazygames. 
 I feel like the game is pretty enjoyable even though it ends pretty quickly. I like how the artwork came together.
 I could add like a progression bar to show how far the player has gotton and I could also add sound effects but I don't have time left.
