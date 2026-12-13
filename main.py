@@ -33,6 +33,7 @@ stats = {
     "per_squeeze": 10,
     "speed": 1.0,
     "auto_interval": None,
+    "tier": 0,     # which squeezer we are on: 0, 1 or 2
 }
 
 # loading assets....
@@ -80,8 +81,12 @@ def get_image(sheet,width,height,frame_no):
     return image
 
 FRAME_COUNT = 13
-UPGRADES_PER_MODEL = 5
-SHEET_FILES = ['squeezer.png','squeezer_2.png','squeezer_3.png','squeezer_4.png','squeezer_5.png']
+UPGRADES_PER_SHEET = 5
+SHEETS_PER_TIER = 5
+MAX_TIER = 3
+LEVELS_PER_TIER = UPGRADES_PER_SHEET * SHEETS_PER_TIER
+
+SHEET_FILES = ['squeezer.png','squeezer_2.png','squeezer_3.png','squeezer_4.png','squeezer_5.png','v1_lvl1.png','v1_lvl2.png','v1_lvl3.png','v1_lvl4.png','v1_lvl5.png','v2_lvl1.png','v2_lvl2.png','v2_lvl3.png','v2_lvl4.png','v2_lvl5.png']
 
 # one list of frames for each model
 models = []
@@ -133,7 +138,7 @@ while running:
         screen.fill('blue')
         screen.blit(background,(0,0))
         total_upgrades = sum(up['level'] for up in upgrades.values())
-        model = min(total_upgrades // UPGRADES_PER_MODEL, len(models) - 1)
+        model = min(total_upgrades // UPGRADES_PER_SHEET, len(models) - 1)
         frame = models[model][int(frame_index)]
         screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
         screen.blit(text,text_rect)

@@ -2,6 +2,10 @@ import pygame
 
 def format_number(n):
     n = int(n)
+    if n >= 1_000_000_000_000:
+        return f"{n / 1_000_000_000_000:.2f}T"
+    if n >= 1_000_000_000:
+        return f"{n / 1_000_000_000:.2f}B"
     if n >= 1_000_000:
         return f"{n / 1_000_000:.2f}M"
     if n >= 1_000:
