@@ -8,7 +8,7 @@ The game is running on web via pygbag module.
 
 You need Python 3 (tested with 3.12) and Git.
 ```
-git clone <https://github.com/ZETA-Samuel/extractor.git> extractor
+git clone https://github.com/ZETA-Samuel/extractor.git extractor
 cd extractor
 pip install pygame-ce
 python main.py
