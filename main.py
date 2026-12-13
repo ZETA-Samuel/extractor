@@ -16,6 +16,9 @@ screen = pygame.Surface((width,height)).convert_alpha()
 button_window_width = game_width - width
 button_window = pygame.Surface((button_window_width,game_height)).convert_alpha()
 
+# game state
+game_state = 'home'
+
 # upgrade plans....
 upgrades = {
     0: {"name":"extractor", "level":0, "cost_scale":0,"effect":0, "cost":0},
@@ -39,7 +42,9 @@ multiply_button = pygame.image.load('assets/multiply_button.png').convert_alpha(
 add_button = pygame.image.load('assets/add_button.png').convert_alpha()
 coming_soon = pygame.image.load('assets/soon_button.png').convert_alpha()
 
+home = pygame.image.load('assets/home.png').convert_alpha()
 background = pygame.image.load('assets/background.png').convert_alpha()
+end = pygame.image.load('assets/end.png').convert_alpha()
 
 
 # connecting files....
@@ -95,6 +100,11 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_RETURN and game_state == 'home':
+                game_state = 'play'
+        
+
         button.event_handle(event)
         for b in upgrade_buttons:
             b.event_handle(event)
@@ -117,41 +127,48 @@ while running:
             popups.append([x,height/2 - 110, stats["per_squeeze"], 0])
 
     # draw game screen
-    screen.fill('blue')
-    screen.blit(background,(0,0))
-    total_upgrades = sum(up['level'] for up in upgrades.values())
-    model = min(total_upgrades // UPGRADES_PER_MODEL, len(models) - 1)
-    frame = models[model][int(frame_index)]
-    screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
-    screen.blit(text,text_rect)
+    if game_state == 'home':
+        game_window.blit(home,(0,0))
+    elif game_state == 'play':
+        screen.fill('blue')
+        screen.blit(background,(0,0))
+        total_upgrades = sum(up['level'] for up in upgrades.values())
+        model = min(total_upgrades // UPGRADES_PER_MODEL, len(models) - 1)
+        frame = models[model][int(frame_index)]
+        screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
+        screen.blit(text,text_rect)
 
-    # move,fade and draw popups
-    for p in popups:
-        p[1] -= POPUP_RISE * dt
-        p[3] += dt
-        surf = popup_font.render(f"+{format_number(p[2])}", True, (255,230,0))
-        surf.set_alpha(max(0,int(255 * (1- p[3] / POPUP_LIFE))))
-        screen.blit(surf, surf.get_rect(center=(p[0],p[1])))
-    popups = [p for p in popups if p[3] < POPUP_LIFE]
+        # move,fade and draw popups
+        for p in popups:
+            p[1] -= POPUP_RISE * dt
+            p[3] += dt
+            surf = popup_font.render(f"+{format_number(p[2])}", True, (255,230,0))
+            surf.set_alpha(max(0,int(255 * (1- p[3] / POPUP_LIFE))))
+            screen.blit(surf, surf.get_rect(center=(p[0],p[1])))
+        popups = [p for p in popups if p[3] < POPUP_LIFE]
 
-    lines = [
-        f"Money: {format_number(stats['money'])}",
-        f"Per squeeze: {format_number(stats['per_squeeze'])}",
-        f"Speed: x{stats['speed']:.2f}",
-        f"Auto: every {stats['auto_interval']:.1f}s" if stats["auto_interval"] else "Auto: off",
-    ]
+        lines = [
+            f"Money: {format_number(stats['money'])}",
+            f"Per squeeze: {format_number(stats['per_squeeze'])}",
+            f"Speed: x{stats['speed']:.2f}",
+            f"Auto: every {stats['auto_interval']:.1f}s" if stats["auto_interval"] else "Auto: off",
+        ]
 
-    for i,line in enumerate(lines):
-        surf = small_font.render(line, True, (255,255,255))
-        screen.blit(surf,(20,20 + i * 26))
+        for i,line in enumerate(lines):
+            surf = small_font.render(line, True, (255,255,255))
+            screen.blit(surf,(20,20 + i * 26))
 
-    # button.draw(screen)
-    button_window.fill((70,70,70))
-    for b in upgrade_buttons:
-        b.draw(button_window, small_font)
+        # button.draw(screen)
+        button_window.fill((70,70,70))
+        for b in upgrade_buttons:
+            b.draw(button_window, small_font)
 
-    game_window.blit(screen, (0,0))
-    game_window.blit(button_window, (width, 0))
+        game_window.blit(screen, (0,0))
+        game_window.blit(button_window, (width, 0))
+
+        if button_add.is_maxed():
+            button_add.end_screen(end,game_window)
+
     pygame.display.update()
 
 pygame.quit()

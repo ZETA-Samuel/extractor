@@ -69,6 +69,9 @@ class Button:
         up['cost'] = round(up['cost'] * up['cost_scale'])
         self.apply(up)
 
+    def end_screen(self,surface,screen):
+        screen.blit(surface,(0,0))
+
     def apply(self,up):
         if self.id == 1:
             self.stats['per_squeeze'] = round(self.stats['per_squeeze'] * up['effect'])
