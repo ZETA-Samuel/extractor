@@ -1,3 +1,4 @@
+import asyncio
 import pygame
 import sys
 import random
@@ -24,7 +25,7 @@ upgrades = {
     0: {"name":"extractor", "level":0, "cost_scale":0,"effect":0, "cost":0},
     1: {"name":"Multiply", "level":0, "cost_scale":1.5,"effect":1.5, "cost": 100},
     2: {"name":"Speed","level":0, "cost_scale":1.2,"effect":1.2, "cost":150},
-    3: {"name":"Auto","level":0, "cost_scale":1.15,"effect":3, "cost":200},
+    3: {"name":"Auto","level":0, "cost_scale":1.15,"effect":3, "cost":250},
 }
 
 # stats, shared game state
@@ -97,84 +98,114 @@ for file in SHEET_FILES:
 frame_index = 0.0
 auto_timer = 0.0
 
-running = True
-while running:
-    dt = clock.tick(20)/1000
+# starting costs, used when a new squeezer arrives
+base_costs = {key: up['cost'] for key,up in upgrades.items()}
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+def total_levels():
+    return sum(up['level'] for up in upgrades.values())
 
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RETURN and game_state == 'home':
-                game_state = 'play'
-        
+def next_tier():
+    stats['tier'] += 1
 
-        button.event_handle(event)
-        for b in upgrade_buttons:
-            b.event_handle(event)
+    upgrades[1]['level'] = 1
 
-    # auto squeeze
-    if stats["auto_interval"] and not button.press:
-        auto_timer += dt
-        if auto_timer >= stats["auto_interval"]:
-            auto_timer = 0
-            button.press = True
+    # Speed and Auto start over
+    for key in (2,3):
+        upgrades[key]['level'] = 0
+        upgrades[key]['cost'] = base_costs[key]
+    stats['speed'] = 1.0
+    stats['auto_internal'] = None
 
-    # squueezer loop
-    if button.press:
-        frame_index += stats["speed"]
-        if frame_index >= FRAME_COUNT:
-            frame_index = 0
-            button.press = False
-            stats["money"] += stats["per_squeeze"]
-            x = width/2 + random.randint(-60,60)
-            popups.append([x,height/2 - 110, stats["per_squeeze"], 0])
+async def main():
+    global game_state, frame_index, auto_timer, popups
 
-    # draw game screen
-    if game_state == 'home':
-        game_window.blit(home,(0,0))
-    elif game_state == 'play':
-        screen.fill('blue')
-        screen.blit(background,(0,0))
-        total_upgrades = sum(up['level'] for up in upgrades.values())
-        model = min(total_upgrades // UPGRADES_PER_SHEET, len(models) - 1)
-        frame = models[model][int(frame_index)]
-        screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
-        screen.blit(text,text_rect)
+    running = True
+    while running:
+        dt = clock.tick(20)/1000
 
-        # move,fade and draw popups
-        for p in popups:
-            p[1] -= POPUP_RISE * dt
-            p[3] += dt
-            surf = popup_font.render(f"+{format_number(p[2])}", True, (255,230,0))
-            surf.set_alpha(max(0,int(255 * (1- p[3] / POPUP_LIFE))))
-            screen.blit(surf, surf.get_rect(center=(p[0],p[1])))
-        popups = [p for p in popups if p[3] < POPUP_LIFE]
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
 
-        lines = [
-            f"Money: {format_number(stats['money'])}",
-            f"Per squeeze: {format_number(stats['per_squeeze'])}",
-            f"Speed: x{stats['speed']:.2f}",
-            f"Auto: every {stats['auto_interval']:.1f}s" if stats["auto_interval"] else "Auto: off",
-        ]
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if game_state == 'home':
+                    game_state = 'play'
+            
 
-        for i,line in enumerate(lines):
-            surf = small_font.render(line, True, (255,255,255))
-            screen.blit(surf,(20,20 + i * 26))
+            button.event_handle(event)
+            for b in upgrade_buttons:
+                b.event_handle(event)
 
-        # button.draw(screen)
-        button_window.fill((70,70,70))
-        for b in upgrade_buttons:
-            b.draw(button_window, small_font)
+        # better squeezer every 25 level
+        if total_levels() >= LEVELS_PER_TIER and stats['tier'] < MAX_TIER - 1:
 
-        game_window.blit(screen, (0,0))
-        game_window.blit(button_window, (width, 0))
+            next_tier()
+            auto_timer = 0.0
 
-        if button_add.is_maxed():
-            button_add.end_screen(end,game_window)
+        # auto squeeze
+        if stats["auto_interval"] and not button.press:
+            auto_timer += dt
+            if auto_timer >= stats["auto_interval"]:
+                auto_timer = 0
+                button.press = True
 
-    pygame.display.update()
+        # squueezer loop
+        if button.press:
+            frame_index += stats["speed"]
+            if frame_index >= FRAME_COUNT:
+                frame_index = 0
+                button.press = False
+                stats["money"] += stats["per_squeeze"]
+                x = width/2 + random.randint(-60,60)
+                popups.append([x,height/2 - 110, stats["per_squeeze"], 0])
 
-pygame.quit()
-sys.exit()
+        # draw game screen
+        if game_state == 'home':
+            game_window.blit(home,(0,0))
+        elif game_state == 'play':
+            screen.fill('blue')
+            screen.blit(background,(0,0))
+            sheet_in_tier = min(total_levels() // UPGRADES_PER_SHEET,SHEETS_PER_TIER - 1)
+            model = stats['tier'] * SHEETS_PER_TIER + sheet_in_tier
+            frame = models[model][int(frame_index)]
+            screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
+            screen.blit(text,text_rect)
+
+            # move,fade and draw popups
+            for p in popups:
+                p[1] -= POPUP_RISE * dt
+                p[3] += dt
+                surf = popup_font.render(f"+{format_number(p[2])}", True, (255,230,0))
+                surf.set_alpha(max(0,int(255 * (1- p[3] / POPUP_LIFE))))
+                screen.blit(surf, surf.get_rect(center=(p[0],p[1])))
+            popups = [p for p in popups if p[3] < POPUP_LIFE]
+
+            lines = [
+                f"Money: {format_number(stats['money'])}",
+                f"Per squeeze: {format_number(stats['per_squeeze'])}",
+                f"Speed: x{stats['speed']:.2f}",
+                f"Auto: every {stats['auto_interval']:.1f}s" if stats["auto_interval"] else "Auto: off",
+            ]
+
+            for i,line in enumerate(lines):
+                surf = small_font.render(line, True, (255,255,255))
+                screen.blit(surf,(20,20 + i * 26))
+
+            # button.draw(screen)
+            button_window.fill((70,70,70))
+            for b in upgrade_buttons:
+                b.draw(button_window, small_font)
+
+            game_window.blit(screen, (0,0))
+            game_window.blit(button_window, (width, 0))
+
+            if stats['tier'] == MAX_TIER - 1 and total_levels() >= LEVELS_PER_TIER:
+                button_add.end_screen(end,game_window)
+
+        pygame.display.update()
+        await asyncio.sleep(0)
+
+    pygame.quit()
+    sys.exit()
+
+asyncio.run(main())
