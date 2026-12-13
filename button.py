@@ -6,6 +6,7 @@ def format_number(n):
         return f"{n / 1_000_000:.2f}M"
     if n >= 1_000:
         return f"{n / 1_000:.1f}K"
+    return str(n)
 
 class Button:
 
@@ -43,11 +44,22 @@ class Button:
             self.held = False
             self.color = self.base_color
 
+    def is_maxed(self):
+        # limits used in apply()
+        if self.id == 2:
+            return self.stats['speed'] >= 13
+        if self.id == 3:
+            return self.stats['auto_interval'] == 0.5
+        return False
+
     def can_afford(self):
-        return self.id != 0 and self.stats['money'] >= self.upgrades[self.id]['cost']
+        return self.id != 0  and not self.is_maxed() and self.stats['money'] >= self.upgrades[self.id]['cost']
 
     def buy(self):
         up = self.upgrades[self.id]
+
+        if self.is_maxed():
+            return
 
         if self.stats['money'] < up['cost']:
             print("insufficient funds!!!")
@@ -78,5 +90,6 @@ class Button:
                 shade.fill((0,0,0,120))
                 surface.blit(shade, self.rect)
             colour = (255,255,255) if affordable else (170,170,170)
-            info = font.render(f"{up['name']} Lv {up['level']}   Cost: {format_number(up['cost'])}", True, colour)
+            price = "MAX" if self.is_maxed() else f"Cost: {format_number(up['cost'])}"
+            info = font.render(f"{up['name']} Lv {up['level']} {price}", True, colour)
             surface.blit(info, info.get_rect(midtop=(self.rect.centerx,self.rect.bottom + 4)))

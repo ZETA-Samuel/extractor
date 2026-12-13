@@ -1,5 +1,6 @@
 import pygame
 import sys
+import random
 
 from button import Button,format_number
 
@@ -32,10 +33,13 @@ stats = {
 }
 
 # loading assets....
-squeezer_sheet_image = pygame.image.load('assets/squeezer.png').convert_alpha()
+# squeezer_sheet_image = pygame.image.load('assets/squeezer.png').convert_alpha()
 increase_button = pygame.image.load('assets/increase_button.png').convert_alpha()
 multiply_button = pygame.image.load('assets/multiply_button.png').convert_alpha()
 add_button = pygame.image.load('assets/add_button.png').convert_alpha()
+coming_soon = pygame.image.load('assets/soon_button.png').convert_alpha()
+
+background = pygame.image.load('assets/background.png').convert_alpha()
 
 
 # connecting files....
@@ -43,28 +47,42 @@ button = Button(width/2,height/2,130,200,'red',(0,0),None,0,upgrades,stats)
 button_fast = Button(button_window_width/2,50,360,60,(120, 52, 77),(width,0),multiply_button,1,upgrades,stats)
 button_production = Button(button_window_width/2,150,360,60,(46,153,106),(width,0),increase_button,2,upgrades,stats)
 button_add = Button(button_window_width/2,250,360,60,(186, 133, 152),(width,0),add_button,3,upgrades,stats)
-upgrade_buttons = [button_fast,button_production,button_add]
+button_coming_soon = Button(button_window_width/2,550,360,60,(186, 133, 152),(width,0),coming_soon,0,upgrades,stats)
+upgrade_buttons = [button_fast,button_production,button_add,button_coming_soon]
 
 # fps
 clock = pygame.time.Clock()
 
 # text
 normal_font = pygame.font.SysFont('Comic Sans MS',28)
-text = normal_font.render('Extractor',False,(0,0,0))
+text = normal_font.render('Extractor',False,(255,255,255))
 text_rect = text.get_rect(center=(width/2,height/2+120))
 
 small_font = pygame.font.SysFont('Comic Sans MS',18)
 
+# floating text shown after each squeeze
+popup_font = pygame.font.SysFont('Comic Sans MS',32,bold=True)
+popups = [] # each one is [x,y,amount,age]
+POPUP_LIFE = 1.0
+POPUP_RISE = 80
+
 # extracting image....
 def get_image(sheet,width,height,frame_no):
-    image = pygame.Surface((width,height)).convert_alpha()
-    image.blit(sheet,(0,0),(frame_no,0,32,48))
-    image = pygame.transform.scale(image,(130,200))
-    image.set_colorkey((0,0,0))
+    image = pygame.Surface((width,height), pygame.SRCALPHA)
+    image.blit(sheet,(0,0),(frame_no,0,width,height))
+    image = pygame.transform.scale(image,(192,192))
+    # image.set_colorkey((255,255,255))
     return image
 
 FRAME_COUNT = 13
-frames = [get_image(squeezer_sheet_image, 64,64, i * 64) for i in range(FRAME_COUNT)]
+UPGRADES_PER_MODEL = 5
+SHEET_FILES = ['squeezer.png','squeezer_2.png','squeezer_3.png','squeezer_4.png','squeezer_5.png']
+
+# one list of frames for each model
+models = []
+for file in SHEET_FILES:
+    sheet = pygame.image.load(f'assets/{file}').convert_alpha()
+    models.append([get_image(sheet, 64,64,i*64) for i in range(FRAME_COUNT)])
 
 frame_index = 0.0
 auto_timer = 0.0
@@ -95,12 +113,26 @@ while running:
             frame_index = 0
             button.press = False
             stats["money"] += stats["per_squeeze"]
+            x = width/2 + random.randint(-60,60)
+            popups.append([x,height/2 - 110, stats["per_squeeze"], 0])
 
     # draw game screen
     screen.fill('blue')
-    frame = frames[int(frame_index)]
+    screen.blit(background,(0,0))
+    total_upgrades = sum(up['level'] for up in upgrades.values())
+    model = min(total_upgrades // UPGRADES_PER_MODEL, len(models) - 1)
+    frame = models[model][int(frame_index)]
     screen.blit(frame,frame.get_rect(center=(width/2,height/2)))
     screen.blit(text,text_rect)
+
+    # move,fade and draw popups
+    for p in popups:
+        p[1] -= POPUP_RISE * dt
+        p[3] += dt
+        surf = popup_font.render(f"+{format_number(p[2])}", True, (255,230,0))
+        surf.set_alpha(max(0,int(255 * (1- p[3] / POPUP_LIFE))))
+        screen.blit(surf, surf.get_rect(center=(p[0],p[1])))
+    popups = [p for p in popups if p[3] < POPUP_LIFE]
 
     lines = [
         f"Money: {format_number(stats['money'])}",
@@ -110,7 +142,7 @@ while running:
     ]
 
     for i,line in enumerate(lines):
-        surf = small_font.render(line, True, (0,0,0))
+        surf = small_font.render(line, True, (255,255,255))
         screen.blit(surf,(20,20 + i * 26))
 
     # button.draw(screen)
